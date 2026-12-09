@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KONVERSI NILAI - Aplikasi Rentang Nilai</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS (XLSX) untuk Export ke Format Excel Asli -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Header / Navbar -->
+    <header class="bg-gradient-to-r from-indigo-700 via-blue-700 to-indigo-800 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner">
+                        <i class="fa-solid fa-calculator text-2xl text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">KONVERSI NILAI</h1>
+                        <p class="text-blue-100 text-xs sm:text-sm mt-0.5">Kalkulator Rentang Nilai Murni ke Nilai Konversi Otomatis (50 Baris)</p>
+                    </div>
+                </div>
+                
+                <!-- Quick Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="fillSampleData()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-sm font-medium transition flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+                        <span>Isi Contoh Data</span>
+                    </button>
+                    <button onclick="exportToExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-excel"></i>
+                        <span>Download Excel (.xlsx)</span>
+                    </button>
+                    <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-medium transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-csv"></i>
+                        <span>CSV</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        
+        <!-- Panel Pengaturan Rentang Nilai -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="bg-slate-50/80 px-6 py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-sm">
+                        <i class="fa-solid fa-sliders"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800">Pengaturan Rentang Nilai</h2>
+                        <p class="text-xs text-slate-500">Tentukan batas minimal dan maksimal untuk menghitung rumus konversi linear</p>
+                    </div>
+                </div>
+                
+                <!-- Opsi Pembulatan -->
+                <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+                    <label for="decimal-places" class="text-xs font-semibold text-slate-600">Format Desimal:</label>
+                    <select id="decimal-places" onchange="recalculateAll()" class="text-xs font-bold text-indigo-700 bg-transparent focus:outline-none cursor-pointer">
+                        <option value="0">Bilangan Bulat (85)</option>
+                        <option value="1">1 Desimal (85.5)</option>
+                        <option value="2" selected>2 Desimal (85.50)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    
+                    <!-- Card 1: Rentang Nilai Murni -->
+                    <div class="p-5 rounded-2xl bg-blue-50/50 border border-blue-100 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-2 text-sm font-bold text-blue-900">
+                                <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                                1. Rentang Nilai Murni (Asal)
+                            </span>
+                            <span class="text-xs font-medium text-blue-600 bg-blue-100/80 px-2.5 py-0.5 rounded-full">Input Data</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label for="murni-min" class="block text-xs font-semibold text-slate-600 mb-1.5">Nilai Murni Minimal</label>
+                                <div class="relative">
+                                    <input type="number" id="murni-min" value="10" step="any" oninput="recalculateAll()" 
+                                        class="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-base font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">MIN</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="murni-max" class="block text-xs font-semibold text-slate-600 mb-1.5">Nilai Murni Maksimal</label>
+                                <div class="relative">
+                                    <input type="number" id="murni-max" value="80" step="any" oninput="recalculateAll()" 
+                                        class="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-base font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">MAX</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Rentang Nilai Konversi -->
+                    <div class="p-5 rounded-2xl bg-emerald-50/50 border border-emerald-100 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="inline-flex items-center gap-2 text-sm font-bold text-emerald-900">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                                2. Rentang Nilai Konversi (Target)
+                            </span>
+                            <span class="text-xs font-medium text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full">Hasil Akhir</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label for="konversi-min" class="block text-xs font-semibold text-slate-600 mb-1.5">Nilai Konversi Minimal</label>
+                                <div class="relative">
+                                    <input type="number" id="konversi-min" value="75" step="any" oninput="recalculateAll()" 
+                                        class="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-base font-bold text-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">MIN</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label for="konversi-max" class="block text-xs font-semibold text-slate-600 mb-1.5">Nilai Konversi Maksimal</label>
+                                <div class="relative">
+                                    <input type="number" id="konversi-max" value="98" step="any" oninput="recalculateAll()" 
+                                        class="w-full pl-3.5 pr-10 py-2.5 bg-white border border-slate-300 rounded-xl text-base font-bold text-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">MAX</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Peringatan Error Jika Rentang Tidak Valid -->
+                <div id="range-warning" class="hidden mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-3">
+                    <i class="fa-solid fa-circle-exclamation text-rose-500 text-lg"></i>
+                    <span id="range-warning-text">Nilai Murni Minimal dan Maksimal tidak boleh sama!</span>
+                </div>
+
+                <!-- Ringkasan Statistik & Rumus -->
+                <div class="mt-5 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+                    <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg">
+                        <i class="fa-solid fa-square-root-variable text-indigo-600"></i>
+                        <span>Rumus: <strong class="text-slate-700">Konversi Min + ((Nilai Murni - Murni Min) / (Murni Max - Murni Min)) × (Konversi Max - Konversi Min)</strong></span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span>Terisi: <strong id="stat-count" class="text-slate-800 text-sm">0</strong> / 50</span>
+                        <span>Rata-rata Konversi: <strong id="stat-avg" class="text-indigo-600 text-sm">-</strong></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tabel Input 50 Baris -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <!-- Toolbar Tabel -->
+            <div class="px-6 py-4 bg-slate-50/80 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-sm">
+                        <i class="fa-solid fa-table-list"></i>
+                    </span>
+                    <div>
+                        <h2 class="text-base font-bold text-slate-800">Daftar Nilai (50 Baris)</h2>
+                        <p class="text-xs text-slate-500">Ketik manual atau <strong>Copy-Paste langsung dari Excel</strong> (bisa 1 kolom atau 2 kolom Nama & Nilai sekaligus).</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="copyResultsToClipboard()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold transition flex items-center gap-2 shadow-sm">
+                        <i class="fa-regular fa-copy text-indigo-600"></i>
+                        <span>Salin Hasil Konversi</span>
+                    </button>
+                    <button onclick="openResetModal()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold transition flex items-center gap-2">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span>Reset Tabel</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Container Tabel Responsif -->
+            <div class="overflow-x-auto max-h-[650px] overflow-y-auto relative">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-100 text-slate-700 uppercase text-xs font-bold sticky top-0 z-10 shadow-sm">
+                        <tr>
+                            <th class="py-3.5 px-4 w-16 text-center border-b border-slate-200">No</th>
+                            <th class="py-3.5 px-4 min-w-[220px] border-b border-slate-200">Nama Siswa / Peserta</th>
+                            <th class="py-3.5 px-4 w-44 text-center border-b border-slate-200 bg-blue-50/70 text-blue-900">Nilai Murni</th>
+                            <th class="py-3.5 px-4 w-48 text-center border-b border-slate-200 bg-emerald-50/70 text-emerald-900">Nilai Konversi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="grade-table-body" class="divide-y divide-slate-100 text-sm">
+                        <!-- 50 Baris akan di-generate oleh JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>&copy; 2026 <strong class="text-slate-700">KONVERSI NILAI</strong>. Dirancang untuk kemudahan pengolahan nilai pendidikan.</p>
+            <p class="flex items-center gap-1.5">
+                <i class="fa-solid fa-bolt text-amber-500"></i>
+                <span>Perhitungan otomatis secara real-time</span>
+            </p>
+        </div>
+    </footer>
+
+    <!-- Logika JavaScript -->
+    <script>
+        const TOTAL_ROWS = 50;
+        const STORAGE_KEY = 'konversi_nilai_data_v1';
+
+        // Inisialisasi Aplikasi saat Halaman Dimuat
+        document.addEventListener('DOMContentLoaded', () => {
+            generateTableRows();
+            loadSavedData();
+            recalculateAll();
+        });
+
+        // 1. Membuat 50 Baris Tabel Secara Otomatis
+        function generateTableRows() {
+            const tbody = document.getElementById('grade-table-body');
+            let html = '';
+
+            for (let i = 1; i <= TOTAL_ROWS; i++) {
+                html += `
+                <tr class="hover:bg-slate-50/90 transition-colors group" id="row-${i}">
+                    <!-- Kolom 1: Nomor Otomatis -->
+                    <td class="py-2 px-4 text-center font-semibold text-slate-500 select-none bg-slate-50/40 group-hover:bg-slate-100/50">
+                        ${i}
+                    </td>
+                    
+                    <!-- Kolom 2: Nama -->
+                    <td class="py-1.5 px-3">
+                        <input type="text" 
+                            id="nama-${i}" 
+                            data-row="${i}"
+                            data-col="nama"
+                            placeholder="Ketik / paste nama ke-${i}..." 
+                            oninput="handleInput(${i})"
+                            onpaste="handlePaste(event, ${i}, 'nama')"
+                            onkeydown="handleKeyNavigation(event, ${i}, 'nama')"
+                            class="w-full px-3 py-2 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 bg-transparent text-slate-800 placeholder-slate-400 outline-none transition">
+                    </td>
+                    
+                    <!-- Kolom 3: Nilai Murni -->
+                    <td class="py-1.5 px-3 bg-blue-50/20">
+                        <input type="number" 
+                            id="murni-${i}" 
+                            data-row="${i}"
+                            data-col="murni"
+                            step="any"
+                            placeholder="0" 
+                            oninput="handleInput(${i})"
+                            onpaste="handlePaste(event, ${i}, 'murni')"
+                            onkeydown="handleKeyNavigation(event, ${i}, 'murni')"
+                            class="w-full px-3 py-2 text-center font-bold rounded-lg border border-slate-200 bg-white hover:border-blue-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/20 text-slate-800 placeholder-slate-300 outline-none transition">
+                    </td>
+                    
+                    <!-- Kolom 4: Nilai Konversi (Otomatis) -->
+                    <td class="py-1.5 px-4 text-center bg-emerald-50/20">
+                        <div id="konversi-${i}" class="inline-flex items-center justify-center min-w-[80px] px-3 py-1.5 rounded-lg font-extrabold text-slate-400 bg-slate-100/70 transition-all">
+                            -
+                        </div>
+                    </td>
+                </tr>
+                `;
+            }
+
+            tbody.innerHTML = html;
+        }
+
+        // 1b. Fitur Paste Langsung dari Excel / Spreadsheet (Mendukung 1 atau 2 Kolom & Multi-Baris)
+        function handlePaste(event, startRow, startCol) {
+            const clipboardData = event.clipboardData || window.clipboardData;
+            if (!clipboardData) return;
+
+            const pastedText = clipboardData.getData('text/plain');
+            if (!pastedText) return;
+
+            // Pisahkan berdasarkan baris baru (mendukung format Windows \r\n dan Mac/Linux \n)
+            const rawLines = pastedText.split(/\r\n|\n|\r/);
+            
+            // Hapus baris kosong di paling akhir yang sering terbawa saat copy dari Excel
+            if (rawLines.length > 0 && rawLines[rawLines.length - 1].trim() === '') {
+                rawLines.pop();
+            }
+
+            // Jika hanya 1 baris dan tidak mengandung Tab (1 sel biasa), biarkan perilaku paste normal
+            if (rawLines.length <= 1 && !pastedText.includes('\t')) {
+                return;
+            }
+
+            // Cegah paste menumpuk di satu kotak input
+            event.preventDefault();
+
+            let filledCount = 0;
+
+            rawLines.forEach((line, index) => {
+                const targetRow = startRow + index;
+                if (targetRow > TOTAL_ROWS) return;
+
+                // Excel memisahkan kolom menggunakan karakter Tab (\t)
+                const columns = line.split('\t');
+
+                if (startCol === 'nama') {
+                    // Kolom pertama masuk ke Nama
+                    const namaVal = (columns[0] || '').trim();
+                    document.getElementById(`nama-${targetRow}`).value = namaVal;
+
+                    // Jika menyalin 2 kolom sekaligus dari Excel (Nama + Nilai), kolom kedua otomatis masuk ke Nilai Murni
+                    if (columns.length > 1) {
+                        const cleanNum = parseExcelNumber(columns[1]);
+                        document.getElementById(`murni-${targetRow}`).value = cleanNum;
+                    }
+                    filledCount++;
+                } else if (startCol === 'murni') {
+                    // Jika paste dimulai di kolom Nilai Murni
+                    const cleanNum = parseExcelNumber(columns[0]);
+                    document.getElementById(`murni-${targetRow}`).value = cleanNum;
+                    filledCount++;
+                }
+            });
+
+            recalculateAll();
+            showToast(`Berhasil menempel ${filledCount} baris data dari Excel!`, 'success');
+        }
+
+        // Helper untuk membersihkan format angka dari Excel (misal mengubah koma desimal "75,5" menjadi "75.5")
+        function parseExcelNumber(rawStr) {
+            if (!rawStr) return '';
+            let cleaned = rawStr.trim().replace(',', '.');
+            const parsed = parseFloat(cleaned);
+            return isNaN(parsed) ? '' : parsed;
+        }
+
+        // 2. Navigasi Keyboard (Enter / Panah Atas & Bawah seperti Excel)
+        function handleKeyNavigation(event, rowIndex, colType) {
+            if (event.key === 'Enter' || event.key === 'ArrowDown') {
+                event.preventDefault();
+                const nextRow = rowIndex + 1;
+                if (nextRow <= TOTAL_ROWS) {
+                    const nextInput = document.getElementById(`${colType}-${nextRow}`);
+                    if (nextInput) nextInput.focus();
+                }
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                const prevRow = rowIndex - 1;
+                if (prevRow >= 1) {
+                    const prevInput = document.getElementById(`${colType}-${prevRow}`);
+                    if (prevInput) prevInput.focus();
+                }
+            }
+        }
+
+        // 3. Menangani Input Per Baris & Menyimpan ke LocalStorage
+        function handleInput(rowIndex) {
+            calculateSingleRow(rowIndex);
+            updateStatistics();
+            saveDataToStorage();
+        }
+
+        // 4. Menghitung Nilai Konversi untuk 1 Baris
+        function calculateSingleRow(rowIndex) {
+            const murniMin = parseFloat(document.getElementById('murni-min').value);
+            const murniMax = parseFloat(document.getElementById('murni-max').value);
+            const konversiMin = parseFloat(document.getElementById('konversi-min').value);
+            const konversiMax = parseFloat(document.getElementById('konversi-max').value);
+            const decimalPlaces = parseInt(document.getElementById('decimal-places').value);
+
+            const murniInput = document.getElementById(`murni-${rowIndex}`);
+            const outputBadge = document.getElementById(`konversi-${rowIndex}`);
+            const rawValStr = murniInput.value.trim();
+
+            // Jika kolom nilai murni kosong
+            if (rawValStr === '') {
+                outputBadge.textContent = '-';
+                outputBadge.className = 'inline-flex items-center justify-center min-w-[80px] px-3 py-1.5 rounded-lg font-extrabold text-slate-400 bg-slate-100/70 transition-all';
+                return null;
+            }
+
+            const nilaiMurni = parseFloat(rawValStr);
+
+            // Validasi parameter rentang
+            if (isNaN(murniMin) || isNaN(murniMax) || isNaN(konversiMin) || isNaN(konversiMax) || murniMax === murniMin) {
+                outputBadge.textContent = 'Error';
+                outputBadge.className = 'inline-flex items-center justify-center min-w-[80px] px-3 py-1.5 rounded-lg font-bold text-rose-600 bg-rose-100 transition-all';
+                return null;
+            }
+
+            // Rumus Interpolasi Linear Konversi Nilai
+            const hasilKonversi = konversiMin + ((nilaiMurni - murniMin) / (murniMax - murniMin)) * (konversiMax - konversiMin);
+            const formattedResult = hasilKonversi.toFixed(decimalPlaces);
+
+            outputBadge.textContent = formattedResult;
+
+            // Beri warna indikator visual berdasarkan posisi terhadap rentang konversi
+            const minTarget = Math.min(konversiMin, konversiMax);
+            const maxTarget = Math.max(konversiMin, konversiMax);
+
+            if (hasilKonversi < minTarget || hasilKonversi > maxTarget) {
+                // Di luar rentang target (amber warning)
+                outputBadge.className = 'inline-flex items-center justify-center min-w-[80px] px-3 py-1.5 rounded-lg font-extrabold text-amber-700 bg-amber-100 border border-amber-200 transition-all';
+            } else {
+                // Normal dalam rentang target (emerald)
+                outputBadge.className = 'inline-flex items-center justify-center min-w-[80px] px-3 py-1.5 rounded-lg font-extrabold text-emerald-700 bg-emerald-100/90 border border-emerald-200 transition-all';
+            }
+
+            return hasilKonversi;
+        }
+
+        // 5. Menghitung Ulang Semua 50 Baris
+        function recalculateAll() {
+            const murniMin = parseFloat(document.getElementById('murni-min').value);
+            const murniMax = parseFloat(document.getElementById('murni-max').value);
+            const warningBox = document.getElementById('range-warning');
+            const warningText = document.getElementById('range-warning-text');
+
+            // Cek validitas rentang
+            if (isNaN(murniMin) || isNaN(murniMax)) {
+                warningBox.classList.remove('hidden');
+                warningText.textContent = 'Harap isi Nilai Murni Minimal dan Maksimal dengan angka yang valid.';
+            } else if (murniMin === murniMax) {
+                warningBox.classList.remove('hidden');
+                warningText.textContent = 'Nilai Murni Minimal dan Nilai Murni Maksimal tidak boleh sama (pembagian dengan nol).';
+            } else {
+                warningBox.classList.add('hidden');
+            }
+
+            for (let i = 1; i <= TOTAL_ROWS; i++) {
+                calculateSingleRow(i);
+            }
+
+            updateStatistics();
+            saveDataToStorage();
+        }
+
+        // 6. Memperbarui Statistik (Jumlah Terisi & Rata-rata)
+        function updateStatistics() {
+            let count = 0;
+            let sum = 0;
+            const decimalPlaces = parseInt(document.getElementById('decimal-places').value);
+
+            for (let i = 1; i <= TOTAL_ROWS; i++) {
+                const badgeText = document.getElementById(`konversi-${i}`).textContent;
+                const val = parseFloat(badgeText);
+                if (!isNaN(val)) {
+                    count++;
+                    sum += val;
+                }
+            }
+
+            document.getElementById('stat-count').textContent = count;
+            document.getElementById('stat-avg').textContent = count > 0 ? (sum / count).toFixed(decimalPlaces) : '-';
+        }
+
+        // 7. Simpan & Muat Data Otomatis di Browser (LocalStorage)
+        function saveDataToStorage() {
+            try {
+                const rows = [];
+                for (let i = 1; i <= TOTAL_ROWS; i++) {
+                    rows.push({
+                        nama: document.getElementById(`nama-${i}`).value,
+                        murni: document.getElementById(`murni-${i}`).value
+                    });
+                }
+
+                const payload = {
+                    murniMin: document.getElementById('murni-min').value,
+                    murniMax: document.getElementById('murni-max').value,
+                    konversiMin: document.getElementById('konversi-min').value,
+                    konversiMax: document.getElementById('konversi-max').value,
+                    decimals: document.getElementById('decimal-places').value,
+                    rows: rows
+                };
+
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {
+                console.warn('Penyimpanan lokal tidak tersedia:', e);
+            }
+        }
+
+        function loadSavedData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (!saved) return;
+
+                const data = JSON.parse(saved);
+                if (data.murniMin !== undefined) document.getElementById('murni-min').value = data.murniMin;
+                if (data.murniMax !== undefined) document.getElementById('murni-max').value = data.murniMax;
+                if (data.konversiMin !== undefined) document.getElementById('konversi-min').value = data.konversiMin;
+                if (data.konversiMax !== undefined) document.getElementById('konversi-max').value = data.konversiMax;
+                if (data.decimals !== undefined) document.getElementById('decimal-places').value = data.decimals;
+
+                if (Array.isArray(data.rows)) {
+                    data.rows.forEach((row, idx) => {
+                        const rowNum = idx + 1;
+                        if (rowNum <= TOTAL_ROWS) {
+                            document.getElementById(`nama-${rowNum}`).value = row.nama || '';
+                            document.getElementById(`murni-${rowNum}`).value = row.murni || '';
+                        }
+                    });
+                }
+            } catch (e) {
+                console.warn('Gagal memuat data tersimpan:', e);
+            }
+        }
+
+        // 8. Fitur Contoh Data Cepat
+        function fillSampleData() {
+            const sampleStudents = [
+                { nama: 'Ahmad Fauzi', murni: 75 },
+                { nama: 'Siti Aminah', murni: 80 },
+                { nama: 'Budi Santoso', murni: 45 },
+                { nama: 'Dewi Lestari', murni: 62 },
+                { nama: 'Rizky Pratama', murni: 10 },
+                { nama: 'Putri Ayu', murni: 55 },
+                { nama: 'Andi Wijaya', murni: 70 },
+                { nama: 'Nurul Hidayah', murni: 38 },
+                { nama: 'Dimas Saputra', murni: 68 },
+                { nama: 'Fitriani', murni: 50 }
+            ];
+
+            document.getElementById('murni-min').value = 10;
+            document.getElementById('murni-max').value = 80;
+            document.getElementById('konversi-min').value = 75;
+            document.getElementById('konversi-max').value = 98;
+
+            sampleStudents.forEach((item, index) => {
+                const rowNum = index + 1;
+                document.getElementById(`nama-${rowNum}`).value = item.nama;
+                document.getElementById(`murni-${rowNum}`).value = item.murni;
+            });
+
+            recalculateAll();
+            showToast('10 contoh data berhasil diisi ke dalam tabel!', 'success');
+        }
+
+        // 9. Fitur Salin Hasil ke Clipboard (Aman untuk iframe)
+        function copyResultsToClipboard() {
+            let textToCopy = "No\tNama\tNilai Murni\tNilai Konversi\n";
+            let hasData = false;
+
+            for (let i = 1; i <= TOTAL_ROWS; i++) {
+                const nama = document.getElementById(`nama-${i}`).value.trim();
+                const murni = document.getElementById(`murni-${i}`).value.trim();
+                const konversi = document.getElementById(`konversi-${i}`).textContent.trim();
+
+                if (nama !== '' || murni !== '') {
+                    hasData = true;
+                    textToCopy += `${i}\t${nama || '-'}\t${murni || '-'}\t${konversi}\n`;
+                }
+            }
+
+            if (!hasData) {
+                showToast('Tabel masih kosong, tidak ada data untuk disalin.', 'warning');
+                return;
+            }
+
+            const textarea = document.createElement('textarea');
+            textarea.value = textToCopy;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('Data tabel berhasil disalin! Siap ditempel (Paste) ke Excel/Word.', 'success');
+            } catch (err) {
+                showToast('Gagal menyalin data ke clipboard.', 'error');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        // 10. Fitur Unduh CSV / Excel
+        function exportToCSV() {
+            const murniMin = document.getElementById('murni-min').value;
+            const murniMax = document.getElementById('murni-max').value;
+            const konversiMin = document.getElementById('konversi-min').value;
+            const konversiMax = document.getElementById('konversi-max').value;
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += `KONVERSI NILAI\n`;
+            csvContent += `Rentang Nilai Murni:,${murniMin} - ${murniMax}\n`;
+            csvContent += `Rentang Nilai Konversi:,${konversiMin} - ${konversiMax}\n\n`;
+            csvContent += "No,Nama,Nilai Murni,Nilai Konversi\n";
+
+            for (let i = 1; i <= TOTAL_ROWS; i++) {
+                const nama = document.getElementById(`nama-${i}`).value.replace(/"/g, '""');
+                const murni = document.getElementById(`murni-${i}`).value;
+                const konversi = document.getElementById(`konversi-${i}`).textContent.trim();
+                csvContent += `${i},"${nama}",${murni},${konversi === '-' ? '' : konversi}\n`;
+            }
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "Hasil_Konversi_Nilai.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showToast('File CSV berhasil diunduh!', 'success');
+        }
+
+        // 10b. Fitur Download Excel Asli (.xlsx) Berupa Value
+        function exportToExcel() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Pustaka Excel sedang dimuat, silakan coba beberapa saat lagi.', 'warning');
+                return;
+            }
+
+            const murniMin = parseFloat(document.getElementById('murni-min').value);
+            const murniMax = parseFloat(document.getElementById('murni-max').value);
+            const konversiMin = parseFloat(document.getElementById('konversi-min').value);
+            const konversiMax = parseFloat(document.getElementById('konversi-max').value);
+
+            // Susun data array 2D (berupa value murni / angka numerik)
+            const worksheetData = [
+                ['KONVERSI NILAI'],
+                ['Rentang Nilai Murni:', isNaN(murniMin) ? '' : murniMin, 's/d', isNaN(murniMax) ? '' : murniMax],
+                ['Rentang Nilai Konversi:', isNaN(konversiMin) ? '' : konversiMin, 's/d', isNaN(konversiMax) ? '' : konversiMax],
+                [], // Baris kosong pemisah
+                ['No', 'Nama', 'Nilai Murni', 'Nilai Konversi']
+            ];
+
+            for (let i = 1; i <= TOTAL_ROWS; i++) {
+                const nama = document.getElementById(`nama-${i}`).value.trim();
+                const murniStr = document.getElementById(`murni-${i}`).value.trim();
+                const konversiStr = document.getElementById(`konversi-${i}`).textContent.trim();
+
+                // Pastikan angka tersimpan sebagai tipe Number (Value) di Excel agar siap diolah
+                const murniVal = murniStr !== '' && !isNaN(parseFloat(murniStr)) ? parseFloat(murniStr) : '';
+                const konversiVal = (konversiStr !== '-' && konversiStr !== 'Error' && !isNaN(parseFloat(konversiStr)))
+                    ? parseFloat(konversiStr)
+                    : '';
+
+                worksheetData.push([i, nama, murniVal, konversiVal]);
+            }
+
+            // Buat Worksheet dan Workbook Excel
+            const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+
+            // Atur lebar kolom agar rapi saat dibuka di Microsoft Excel
+            worksheet['!cols'] = [
+                { wch: 6 },  // Kolom No
+                { wch: 32 }, // Kolom Nama
+                { wch: 16 }, // Kolom Nilai Murni
+                { wch: 18 }  // Kolom Nilai Konversi
+            ];
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Hasil Konversi');
+
+            // Unduh file .xlsx
+            XLSX.writeFile(workbook, 'Hasil_Konversi_Nilai.xlsx');
+            showToast('File Excel (.xlsx) berhasil diunduh!', 'success');
+        }
+
+        // 11. Modal Konfirmasi Reset
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function confirmResetTable() {
+            for (let i = 1; i <= TOTAL_ROWS; i++) {
+                document.getElementById(`nama-${i}`).value = '';
+                document.getElementById(`murni-${i}`).value = '';
+            }
+            recalculateAll();
+            closeResetModal();
+            showToast('Semua data tabel telah berhasil dikosongkan.', 'info');
+        }
+
+        // 12. Notifikasi Toast
+        let toastTimeout;
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast-notification');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            if (!toast || !toastMsg || !toastIcon) return;
+
+            toastMsg.textContent = message;
+
+            // Atur warna dan ikon berdasarkan tipe notifikasi
+            toast.className = 'fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 transform translate-y-0 opacity-100';
+            
+            if (type === 'success') {
+                toast.classList.add('bg-emerald-900', 'text-white', 'border-emerald-700');
+                toastIcon.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+            } else if (type === 'warning') {
+                toast.classList.add('bg-amber-900', 'text-white', 'border-amber-700');
+                toastIcon.className = 'fa-solid fa-triangle-exclamation text-amber-400 text-base';
+            } else if (type === 'error') {
+                toast.classList.add('bg-rose-900', 'text-white', 'border-rose-700');
+                toastIcon.className = 'fa-solid fa-circle-xmark text-rose-400 text-base';
+            } else {
+                toast.classList.add('bg-slate-800', 'text-white', 'border-slate-700');
+                toastIcon.className = 'fa-solid fa-circle-info text-indigo-400 text-base';
+            }
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-4', 'opacity-0', 'pointer-events-none');
+            }, 3500);
+        }
+    </script>
+
+    <!-- Modal Konfirmasi Reset -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+            <div class="flex items-center gap-3 text-rose-600">
+                <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">Reset Semua Data?</h3>
+            </div>
+            <p class="text-sm text-slate-600">Tindakan ini akan menghapus seluruh nama dan nilai pada 50 baris tabel. Pengaturan rentang nilai tetap dipertahankan.</p>
+            <div class="flex items-center justify-end gap-2.5 pt-2">
+                <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Batal</button>
+                <button onclick="confirmResetTable()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">Ya, Hapus Semua</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transition-all duration-300 transform translate-y-4 opacity-0 pointer-events-none">
+        <i id="toast-icon" class="fa-solid fa-circle-info"></i>
+        <span id="toast-message">Pesan notifikasi</span>
+    </div>
+
+</body>
+</html>
